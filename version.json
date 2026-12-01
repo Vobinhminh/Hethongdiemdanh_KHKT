@@ -1,0 +1,6 @@
+{
+  "version": "1.3.9",
+  "build": "20261201-19",
+  "forceUpdate": true,
+  "changelog": "Phiên bản 1.3.9: Khắc phục triệt để lỗi treo vòng xoay xác thực tài khoản bằng cơ chế giới hạn thời gian chờ (AbortController timeout), tự động kết nối lại khi máy chủ Google Apps Script khởi động nguội, chống bấm trùng nút đăng nhập, thêm thẻ meta chống lưu cache trình duyệt và kết nối sớm tới máy chủ Apps Script."
+}
