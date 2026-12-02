@@ -15,7 +15,7 @@
   <meta http-equiv="Expires" content="0"/>
   <title>Cổng Điểm Danh & Trạm AI Trung Học Phổ Thông</title>
   <script>
-      const APP_VERSION = "1.3.9"; // Cập nhật số này mỗi khi sửa file
+      const APP_VERSION = "1.4.0"; // Cập nhật số này mỗi khi sửa file
 
       async function checkAppUpdate() {
         try {
@@ -811,7 +811,7 @@
           </button>
           <button type="button"onclick="switchAdminSubTab('STUDENTS')"id="adminTab_STUDENTS"
                   class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">
-             Thêm Học Sinh & Đặt Lại PIN
+             Thêm, Xóa HS &amp; Đặt Lại PIN
           </button>
           <button type="button"onclick="switchAdminSubTab('CONFIG')"id="adminTab_CONFIG"
                   class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">
@@ -911,8 +911,8 @@
           </div>
         </div>
 
-        <!-- MỤC QUẢN TRỊ 3: THÊM HỌC SINH & KHÔI PHỤC MÃ PIN -->
-        <div id="adminSub_STUDENTS"class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- MỤC QUẢN TRỊ 3: THÊM, XÓA HỌC SINH & KHÔI PHỤC MÃ PIN -->
+        <div id="adminSub_STUDENTS"class="hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div class="glass-card rounded-2xl p-5 space-y-4">
             <h3 class="font-extrabold text-base text-slate-900">Thêm Học Sinh Mới Vào Lớp</h3>
             <form onsubmit="handleAdminAddStudent(event)"class="space-y-3">
@@ -981,6 +981,39 @@
               <button type="button"onclick="handleAdminResetPin()"
                       class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow">
                  Đặt Lại Mã PIN Về 123456
+              </button>
+            </div>
+          </div>
+
+          <!-- THẺ 3: XÓA HỌC SINH KHỎI LỚP -->
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-extrabold text-base text-slate-900">Xóa Học Sinh Khỏi Lớp</h3>
+              <button type="button"onclick="onDeleteStudentClassChange(true)"title="Tải lại danh sách lớp"
+                      class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                ↻ Làm mới
+              </button>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">1. Chọn lớp</label>
+                <select id="deleteStudentClassSelect"onchange="onDeleteStudentClassChange()"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">2. Chọn học sinh cần xóa</label>
+                <select id="deleteStudentSelect"
+                        class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
+                  <option value="">-- Chọn lớp để tải danh sách --</option>
+                </select>
+              </div>
+              <p class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 leading-relaxed">
+                Lưu ý: Thao tác sẽ xóa học sinh khỏi bảng điểm danh lớp và dọn thư mục ảnh AI liên quan (nếu có).
+              </p>
+              <button type="button"onclick="handleAdminDeleteStudent()"
+                      class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow transition">
+                 Xóa Học Sinh Đã Chọn
               </button>
             </div>
           </div>
@@ -1270,7 +1303,7 @@
   <!-- MÃ XỬ LÝ LOGIC ỨNG DỤNG -->
   <!-- ===================================================================== -->
   <script>
-    const DEFAULT_SYSTEM_GAS_URL ="https://script.google.com/macros/s/AKfycbze1e3iLxgSqpr6fBG5RUl5U8lTmjmJhEYNnVkwbH9199f59tAydkygtl2OnCE61T3e/exec";
+    const DEFAULT_SYSTEM_GAS_URL ="https://script.google.com/macros/s/AKfycby20RlZnY6m3h594868CCCeTQyRdO8y-B-dCyR6c_1rUx8h-ZSKfIDbUYtqAnpSI6TnEA/exec";
     const CHATBOX_WEB_APP_URL ="https://script.google.com/macros/s/AKfycbzT6CjFGZKhvPzhYPjluP5clgIFUcLmofEYq2ZuTLJPGes8bZClB73Z9ajk2h2-AaqX/exec";
     const FACE_MODEL_URL ="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model";
 
@@ -1738,11 +1771,15 @@
     }
 
     function populateClassDropdowns(classes) {
-      const ids = ["attClassSelect","statsClassSelect","resetPinClassSelect"];
+      const ids = ["attClassSelect","statsClassSelect","resetPinClassSelect","deleteStudentClassSelect"];
       ids.forEach(id =>{
         const el = document.getElementById(id);
         if (!el) return;
+        const prev = el.value;
         el.innerHTML = classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+        if (prev && classes.includes(prev)) {
+          el.value = prev;
+        }
       });
     }
 
@@ -2340,6 +2377,7 @@
           isAdmin: isAdmin,
           isSupervisor: isSup,
           isOfficer: true,
+          authToken: res.authToken ||"",
           url: isAdmin ? (res.url ||"") :"",
           pin: pin
         };
@@ -3963,9 +4001,10 @@ function renderAttendanceStudentList() {
     async function handleLockAttendanceDay() {
       const dateStr = (APP_STATE.initData && APP_STATE.initData.dateStr) || formatDateVN(new Date());
       if (!confirm(`Xác nhận khóa sổ báo cáo điểm danh ngày ${dateStr}?`)) return;
+      const u = APP_STATE.currentUser || {};
       showLoader("Đang khóa sổ...");
       try {
-        const msg = await callGasApi("lockAttendanceWeb", dateStr);
+        const msg = await callGasApi("lockAttendanceWeb", dateStr, u.name || "", u.authToken || "");
         invalidateReadCaches(["ATT", "MONITOR"]);
         showToast(msg,"success");
       } catch (err) {
@@ -4003,6 +4042,9 @@ function renderAttendanceStudentList() {
           box.classList.add("hidden");
         }
       });
+      if (tabKey === "STUDENTS") {
+        onDeleteStudentClassChange();
+      }
     }
 
     async function downloadSampleCsvTemplate() {
@@ -4146,9 +4188,10 @@ function renderAttendanceStudentList() {
       const role = document.getElementById("newStaffRole").value;
       const cls = document.getElementById("newStaffClass").value.trim().toUpperCase();
 
+      const u = APP_STATE.currentUser || {};
       showLoader("Đang thêm tài khoản...");
       try {
-        const res = await callGasApi("adminAddGiamThi", name, role, cls);
+        const res = await callGasApi("adminAddGiamThi", name, role, cls, u.name || "", u.authToken || "");
         if (res && res.status ==="error") {
           showToast(res.msg,"error");
           return;
@@ -4175,11 +4218,12 @@ function renderAttendanceStudentList() {
     }
 
     async function saveStaffAssignedClass(idx, name) {
+      const u = APP_STATE.currentUser || {};
       const input = document.getElementById(`editClass_${idx}`);
       const newCls = input ? input.value.trim().toUpperCase() :"";
       showLoader("Đang cập nhật lớp chủ nhiệm...");
       try {
-        const res = await callGasApi("adminUpdateGiamThiClass", name, newCls,"");
+        const res = await callGasApi("adminUpdateGiamThiClass", name, newCls, "", u.name || "", u.authToken || "");
         showToast((res && res.msg) ||"Đã cập nhật!","success");
         if (APP_STATE.initData && Array.isArray(APP_STATE.initData.giaoVienList) && APP_STATE.initData.giaoVienList[idx]) {
           APP_STATE.initData.giaoVienList[idx].assignedClass = newCls;
@@ -4196,9 +4240,10 @@ function renderAttendanceStudentList() {
 
     async function deleteStaffAccount(name) {
       if (!confirm(`Xác nhận xóa tài khoản"${name}"khỏi hệ thống?`)) return;
+      const u = APP_STATE.currentUser || {};
       showLoader("Đang xóa tài khoản...");
       try {
-        const res = await callGasApi("adminDeleteGiamThi", name);
+        const res = await callGasApi("adminDeleteGiamThi", name, u.name || "", u.authToken || "");
         showToast((res && res.msg) ||"Đã xóa!","success");
         if (APP_STATE.initData && Array.isArray(APP_STATE.initData.giaoVienList)) {
           APP_STATE.initData.giaoVienList = APP_STATE.initData.giaoVienList.filter(item => item.name !== name);
@@ -4215,6 +4260,7 @@ function renderAttendanceStudentList() {
 
     async function handleAdminAddStudent(e) {
       e.preventDefault();
+      const u = APP_STATE.currentUser || {};
       const cls = document.getElementById("addHsClass").value.trim().toUpperCase();
       const id = document.getElementById("addHsId").value.trim();
       const name = document.getElementById("addHsName").value.trim();
@@ -4223,7 +4269,7 @@ function renderAttendanceStudentList() {
 
       showLoader("Đang thêm học sinh...");
       try {
-        const res = await callGasApi("adminAddHocSinh", cls, name, role, dob, id);
+        const res = await callGasApi("adminAddHocSinh", cls, name, role, dob, id, u.name || "", u.authToken || "");
         if (res && res.status ==="error") {
           showToast(res.msg,"error");
           return;
@@ -4236,11 +4282,16 @@ function renderAttendanceStudentList() {
         Object.keys(APP_STATE.attendanceSheetCache).forEach(k => {
           if (k.includes(`_${cls}_`)) delete APP_STATE.attendanceSheetCache[k];
         });
+        invalidateReadCaches(["MONITOR", "STATS", "ATT"]);
         if (APP_STATE.initData && Array.isArray(APP_STATE.initData.classes) && !APP_STATE.initData.classes.includes(cls)) {
           APP_STATE.initData.classes.push(cls);
           APP_STATE.initData.classes.sort();
           populateClassDropdowns(APP_STATE.initData.classes);
           persistInitDataCache(APP_STATE.initData);
+        }
+        const delClsEl = document.getElementById("deleteStudentClassSelect");
+        if (delClsEl && delClsEl.value === cls) {
+          onDeleteStudentClassChange(true);
         }
         loadInitialAppData({ silent: true });
       } catch (err) {
@@ -4258,6 +4309,7 @@ function renderAttendanceStudentList() {
     }
 
     async function handleAdminResetPin() {
+      const u = APP_STATE.currentUser || {};
       const type = document.getElementById("resetPinType").value;
       const cls = document.getElementById("resetPinClassSelect").value;
       let target = document.getElementById("resetPinTargetName").value.trim();
@@ -4273,14 +4325,121 @@ function renderAttendanceStudentList() {
 
       showLoader("Đang khôi phục mã PIN...");
       try {
-        const res = await callGasApi("adminResetPassword", type, cls, target);
+        const res = await callGasApi("adminResetPassword", type, cls, target, u.name || "", u.authToken || "");
         if (res && res.error) {
           showToast(res.error,"error");
         } else {
+          if (type === "HS" && cls) {
+            delete APP_STATE.studentListCache[cls];
+            persistStudentListCache();
+          }
           showToast(typeof res ==="string"? res :"Đã khôi phục mã PIN!","success");
         }
       } catch (err) {
         showToast(err.message,"error");
+      } finally {
+        hideLoader();
+      }
+    }
+
+    let deleteStudentLoadSeq = 0;
+
+    function renderDeleteStudentOptions(list) {
+      const sel = document.getElementById("deleteStudentSelect");
+      if (!sel) return;
+      if (!Array.isArray(list) || list.length === 0) {
+        sel.innerHTML = `<option value="">-- Lớp chưa có học sinh --</option>`;
+        return;
+      }
+      sel.innerHTML = list.map((st, idx) => {
+        const key = st.maHS || st.name;
+        const meta = [st.maHS, st.role].filter(Boolean).join(" • ");
+        return `<option value="${escapeHtml(key)}">${idx + 1}. ${escapeHtml(st.name)}${meta ? ` (${escapeHtml(meta)})` : ""}</option>`;
+      }).join("");
+    }
+
+    async function onDeleteStudentClassChange(forceRefresh = false) {
+      const clsEl = document.getElementById("deleteStudentClassSelect");
+      const selEl = document.getElementById("deleteStudentSelect");
+      if (!clsEl || !selEl) return;
+      const cls = clsEl.value;
+      if (!cls) {
+        selEl.innerHTML = `<option value="">-- Vui lòng chọn lớp --</option>`;
+        return;
+      }
+
+      const seq = ++deleteStudentLoadSeq;
+      if (!forceRefresh && Array.isArray(APP_STATE.studentListCache[cls]) && APP_STATE.studentListCache[cls].length > 0) {
+        renderDeleteStudentOptions(APP_STATE.studentListCache[cls]);
+        return;
+      }
+
+      selEl.innerHTML = `<option value="">Đang tải danh sách lớp ${escapeHtml(cls)}...</option>`;
+      try {
+        const res = await callGasApi("getClassDataRawStudents", cls);
+        const list = (res && Array.isArray(res.students)) ? res.students : [];
+        APP_STATE.studentListCache[cls] = list;
+        persistStudentListCache();
+        if (seq === deleteStudentLoadSeq && clsEl.value === cls) {
+          renderDeleteStudentOptions(list);
+        }
+      } catch (err) {
+        if (seq === deleteStudentLoadSeq) {
+          selEl.innerHTML = `<option value="">Lỗi tải danh sách: ${escapeHtml(err.message)}</option>`;
+        }
+      }
+    }
+
+    async function handleAdminDeleteStudent() {
+      const u = APP_STATE.currentUser;
+      if (!u || !u.isAdmin) {
+        showToast("Chỉ tài khoản Quản trị mới được phép xóa học sinh!", "error");
+        return;
+      }
+
+      const cls = document.getElementById("deleteStudentClassSelect").value;
+      const selEl = document.getElementById("deleteStudentSelect");
+      const studentKey = selEl ? selEl.value : "";
+      const displayLabel = (selEl && selEl.selectedIndex >= 0) ? selEl.options[selEl.selectedIndex].text : studentKey;
+
+      if (!cls || !studentKey) {
+        showToast("Vui lòng chọn lớp và học sinh cần xóa!", "warning");
+        return;
+      }
+
+      if (!confirm(`Xác nhận XÓA VĨNH VIỄN học sinh:
+${displayLabel}
+Thuộc lớp: ${cls}?`)) {
+        return;
+      }
+
+      showLoader("Đang xóa học sinh khỏi lớp...");
+      try {
+        const res = await callGasApi("adminDeleteHocSinh", cls, studentKey, u.name || "", u.authToken || "");
+        if (res && res.status === "error") {
+          showToast(res.msg || "Không thể xóa học sinh!", "error");
+          return;
+        }
+
+        showToast((res && res.msg) || (typeof res === "string" ? res : "Đã xóa học sinh!"), "success");
+
+        if (Array.isArray(APP_STATE.studentListCache[cls])) {
+          APP_STATE.studentListCache[cls] = APP_STATE.studentListCache[cls].filter(
+            st => (st.maHS || st.name) !== studentKey && st.name !== studentKey
+          );
+          persistStudentListCache();
+          renderDeleteStudentOptions(APP_STATE.studentListCache[cls]);
+        } else {
+          onDeleteStudentClassChange(true);
+        }
+
+        Object.keys(APP_STATE.attendanceSheetCache).forEach(k => {
+          if (k.includes(`_${cls}_`)) delete APP_STATE.attendanceSheetCache[k];
+        });
+        invalidateReadCaches(["MONITOR", "STATS", "ATT"]);
+        loadInitialAppData({ silent: true });
+      } catch (err) {
+        showToast(err.message, "error");
       } finally {
         hideLoader();
       }
@@ -4546,9 +4705,10 @@ function renderAttendanceStudentList() {
         payload[`${d.k}_Chieu_Subjects`] = draft[d.k].Chieu_Subjects;
       });
 
+      const u = APP_STATE.currentUser || {};
       showLoader("Đang lưu cấu hình...");
       try {
-        const msg = await callGasApi("saveAdminConfig", payload);
+        const msg = await callGasApi("saveAdminConfig", payload, u.name || "", u.authToken || "");
         if (APP_STATE.initData && APP_STATE.initData.config) {
           Object.assign(APP_STATE.initData.config, payload);
           persistInitDataCache(APP_STATE.initData);
